@@ -9,7 +9,7 @@ Directory:
     ./predict.py <directory> [-val]
     Prints the accuracy over every class folder in the directory. With
     -val, the directory is the original dataset given to train.py and
-    only its held-out validation split is evaluated.
+    only the images train.py listed in validation_set.txt are evaluated.
 """
 import argparse
 import os
@@ -27,7 +27,7 @@ from torch.utils.data import DataLoader
 from Distribution import class_label, discover_classes
 from model import LeafCNN, LeafDataset, preprocess
 from Transformation import _segment_leaf
-from train import BATCH_SIZE, MODEL_PATH, SEED, _split_originals
+from train import BATCH_SIZE, MODEL_PATH, VAL_LIST
 from utils.images import is_image, list_images
 
 
@@ -85,10 +85,29 @@ def predict_image(path: str, model_path: str) -> int:
     return 0
 
 
+def _validation_images(root: str) -> Tuple[List[str], List[str]]:
+    """Images held out by train.py, listed relative to the dataset root."""
+    with open(VAL_LIST) as f:
+        names = f.read().splitlines()
+    if not names:
+        raise ValueError(f"{VAL_LIST} is empty (run train.py again)")
+    paths = [os.path.join(root, name) for name in names]
+    missing = [p for p in paths if not os.path.isfile(p)]
+    if missing:
+        raise ValueError(
+            f"{len(missing)} image(s) of {VAL_LIST} not found under {root}, "
+            f"e.g. {missing[0]}"
+        )
+    labels = [
+        class_label(tuple(os.path.dirname(name).split(os.sep)), root)
+        for name in names
+    ]
+    return paths, labels
+
+
 def _labeled_images(root: str, val: bool) -> Tuple[List[str], List[str]]:
     if val:
-        _, paths, _, labels = _split_originals(root, seed=SEED)
-        return paths, labels
+        return _validation_images(root)
     paths, labels = [], []
     for key in discover_classes(root):
         label = class_label(key, root)
@@ -152,7 +171,7 @@ def parse_args(argv: List[str]) -> argparse.Namespace:
         "-val", action="store_true",
         help=(
             "Treat the directory as the dataset given to train.py and "
-            "evaluate only its validation split."
+            f"evaluate only the images listed in {VAL_LIST}."
         ),
     )
 
@@ -163,6 +182,8 @@ def parse_args(argv: List[str]) -> argparse.Namespace:
         parser.error(f"model not found: {args.model} (run train.py first)")
     if args.val and not os.path.isdir(args.path):
         parser.error("-val needs the dataset directory given to train.py")
+    if args.val and not os.path.isfile(VAL_LIST):
+        parser.error(f"{VAL_LIST} not found (run train.py first)")
     return args
 
 

@@ -159,6 +159,7 @@ def _make_zip(zip_path: str) -> None:
     paths, _ = _list_train_set(TRAIN_DIR)
     with zipfile.ZipFile(zip_path, "w") as zf:
         zf.write(MODEL_PATH)
+        zf.write(VAL_LIST)
         for path in paths:
             zf.write(path)
     print(f"Saved {zip_path}")
@@ -181,7 +182,8 @@ def main(argv: list) -> int:
         return 1
 
     with open(VAL_LIST, "w") as f:
-        f.write("\n".join(X_val) + "\n")
+        for path in X_val:
+            f.write(os.path.relpath(path, args.directory) + "\n")
 
     shutil.rmtree(TRAIN_DIR, ignore_errors=True)
 

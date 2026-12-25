@@ -18,8 +18,10 @@ pip install -r requirements.txt
 - `train.py <dir>` — train classifier (Part 4)
 - `predict.py <image | dir> [-val]` — predict disease for an image, or print
   accuracy over a directory; `predict.py images/ -val` scores the validation
-  split held out by `train.py` (Part 4)
+  images held out by `train.py`, listed in `validation_set.txt` (Part 4)
 
 ## Dataset
 
-Not committed. SHA1 of the dataset zip lives in `signature.txt`.
+Not committed. SHA1 of `dataset.zip` lives in `signature.txt`. Extract the zip
+at the root of the repository: it holds `images/`, `augmented_directory/`,
+`train_directory/`, `model.pt` and `validation_set.txt`.
